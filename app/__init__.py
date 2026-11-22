@@ -11,6 +11,9 @@ def create_app(config_name="development"):
     db.init_app(app)
     migrate.init_app(app, db)
 
+    # Import models so Flask-Migrate can detect them
+    from app import models  # noqa: F401
+
     # Import and register the blueprint while create_app() runs
     from app.blueprints import main_bp
     app.register_blueprint(main_bp)
