@@ -85,3 +85,39 @@ def me():
     if user is None:
         return error("invalid_token", "User no longer exists.", 401)
     return jsonify(user.to_dict()), 200
+
+
+@auth_bp.patch("/me")
+@token_required
+def update_me():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data:
+        return error("invalid_request", "Request body must be a non-empty JSON object.", 400)
+
+    extra = set(data) - {"email"}
+    if extra:
+        return error("invalid_fields", "Only email can be updated.", 400)
+
+    email = data.get("email")
+    if not isinstance(email, str):
+        return error("missing_fields", "email is required.", 400)
+
+    email = email.strip().lower()
+    if not email or len(email) > 255 or not EMAIL_RE.match(email):
+        return error("invalid_email", "email must be a valid address of at most 255 characters.", 400)
+
+    user = db.session.get(User, g.user_id)
+    if user is None:
+        return error("invalid_token", "User no longer exists.", 401)
+
+    existing = User.query.filter_by(email=email).first()
+    if existing and existing.id != g.user_id:
+        return error("email_taken", "email is already registered.", 409)
+
+    user.email = email
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return error("email_taken", "email is already registered.", 409)
+    return jsonify(user.to_dict()), 200
