@@ -1,6 +1,9 @@
 import re
 
-from flask import Blueprint, jsonify, request
+from datetime import datetime, timedelta, timezone
+
+import jwt
+from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
@@ -45,3 +48,30 @@ def register():
         return error("email_taken", "email is already registered.", 409)
 
     return jsonify(user.to_dict()), 201
+
+
+@auth_bp.post("/login")
+def login():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return error("invalid_request", "Request body must be a JSON object.", 400)
+
+    email = data.get("email")
+    password = data.get("password")
+    if not isinstance(email, str) or not isinstance(password, str):
+        return error("missing_fields", "email and password are required.", 400)
+
+    email = email.strip().lower()
+
+    user = User.query.filter_by(email=email).first()
+    if user is None or not user.check_password(password):
+        return error("invalid_credentials", "Invalid email or password.", 401)
+
+    lifetime = current_app.config["JWT_ACCESS_TOKEN_EXPIRES_MINUTES"]
+    payload = {
+        "sub": str(user.id),
+        "role": "user",
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=lifetime),
+    }
+    token = jwt.encode(payload, current_app.config["JWT_SECRET_KEY"], algorithm="HS256")
+    return jsonify({"access_token": token}), 200
