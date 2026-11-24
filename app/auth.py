@@ -3,11 +3,12 @@ import re
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models import User
+from app.security import token_required
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -75,3 +76,12 @@ def login():
     }
     token = jwt.encode(payload, current_app.config["JWT_SECRET_KEY"], algorithm="HS256")
     return jsonify({"access_token": token}), 200
+
+
+@auth_bp.get("/me")
+@token_required
+def me():
+    user = db.session.get(User, g.user_id)
+    if user is None:
+        return error("invalid_token", "User no longer exists.", 401)
+    return jsonify(user.to_dict()), 200
