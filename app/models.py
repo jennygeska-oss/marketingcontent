@@ -30,3 +30,27 @@ class User(db.Model):
             "email": self.email,
             "created_at": self.created_at.isoformat(),
         }
+
+
+def utcnow():
+    return datetime.now(timezone.utc)
+
+
+class Caption(db.Model):
+    __tablename__ = "captions"
+
+    PLATFORMS = ("instagram", "tiktok", "facebook", "pinterest", "linkedin")
+    STATUSES = ("draft", "scheduled", "posted")
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    hook = db.Column(db.String(200), nullable=False)
+    body = db.Column(db.Text)
+    platform = db.Column(db.String(20), nullable=False)
+    hashtags = db.Column(db.String(500))
+    status = db.Column(db.String(20), nullable=False, default="draft", server_default="draft")
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
