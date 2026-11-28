@@ -56,3 +56,10 @@ def create_caption():
     db.session.commit()
 
     return jsonify(caption.to_dict()), 201
+
+
+@captions_bp.get("")
+@token_required
+def list_captions():
+    captions = Caption.query.filter_by(user_id=g.user_id).all()
+    return jsonify([caption.to_dict() for caption in captions]), 200
