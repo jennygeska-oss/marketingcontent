@@ -63,3 +63,12 @@ def create_caption():
 def list_captions():
     captions = Caption.query.filter_by(user_id=g.user_id).all()
     return jsonify([caption.to_dict() for caption in captions]), 200
+
+
+@captions_bp.get("/<int:caption_id>")
+@token_required
+def get_caption(caption_id):
+    caption = db.session.get(Caption, caption_id)
+    if caption is None:
+        return error("not_found", "Caption not found.", 404)
+    return jsonify(caption.to_dict()), 200
