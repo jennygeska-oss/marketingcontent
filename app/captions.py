@@ -121,3 +121,15 @@ def update_caption(caption_id):
 
     db.session.commit()
     return jsonify(caption.to_dict()), 200
+
+
+@captions_bp.delete("/<int:caption_id>")
+@token_required
+def delete_caption(caption_id):
+    caption = db.session.get(Caption, caption_id)
+    if caption is None:
+        return error("not_found", "Caption not found.", 404)
+
+    db.session.delete(caption)
+    db.session.commit()
+    return "", 204
