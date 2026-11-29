@@ -68,7 +68,7 @@ def list_captions():
 @captions_bp.get("/<int:caption_id>")
 @token_required
 def get_caption(caption_id):
-    caption = db.session.get(Caption, caption_id)
+    caption = Caption.query.filter_by(id=caption_id, user_id=g.user_id).first()
     if caption is None:
         return error("not_found", "Caption not found.", 404)
     return jsonify(caption.to_dict()), 200
@@ -77,7 +77,7 @@ def get_caption(caption_id):
 @captions_bp.patch("/<int:caption_id>")
 @token_required
 def update_caption(caption_id):
-    caption = db.session.get(Caption, caption_id)
+    caption = Caption.query.filter_by(id=caption_id, user_id=g.user_id).first()
     if caption is None:
         return error("not_found", "Caption not found.", 404)
 
@@ -126,7 +126,7 @@ def update_caption(caption_id):
 @captions_bp.delete("/<int:caption_id>")
 @token_required
 def delete_caption(caption_id):
-    caption = db.session.get(Caption, caption_id)
+    caption = Caption.query.filter_by(id=caption_id, user_id=g.user_id).first()
     if caption is None:
         return error("not_found", "Caption not found.", 404)
 
