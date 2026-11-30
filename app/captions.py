@@ -80,12 +80,13 @@ def list_captions():
         .paginate(page=page, per_page=per_page, error_out=False)
     )
 
-    response = jsonify([caption.to_dict() for caption in pagination.items])
-    response.headers["X-Total-Count"] = str(pagination.total)
-    response.headers["X-Total-Pages"] = str(pagination.pages)
-    response.headers["X-Page"] = str(page)
-    response.headers["X-Per-Page"] = str(per_page)
-    return response, 200
+    return jsonify({
+        "items": [caption.to_dict() for caption in pagination.items],
+        "page": page,
+        "per_page": per_page,
+        "total": pagination.total,
+        "pages": pagination.pages,
+    }), 200
 
 
 @captions_bp.get("/<int:caption_id>")
