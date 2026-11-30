@@ -61,8 +61,31 @@ def create_caption():
 @captions_bp.get("")
 @token_required
 def list_captions():
-    captions = Caption.query.filter_by(user_id=g.user_id).all()
-    return jsonify([caption.to_dict() for caption in captions]), 200
+    default_per_page, max_per_page = 10, 50
+
+    page_raw = request.args.get("page", "1")
+    per_page_raw = request.args.get("per_page", str(default_per_page))
+    if not page_raw.isdigit() or not per_page_raw.isdigit():
+        return error("invalid_pagination", "page and per_page must be positive whole numbers.", 400)
+
+    page, per_page = int(page_raw), int(per_page_raw)
+    if page < 1 or per_page < 1:
+        return error("invalid_pagination", "page and per_page must be at least 1.", 400)
+    if per_page > max_per_page:
+        return error("invalid_pagination", f"per_page cannot be more than {max_per_page}.", 400)
+
+    pagination = (
+        Caption.query.filter_by(user_id=g.user_id)
+        .order_by(Caption.id)
+        .paginate(page=page, per_page=per_page, error_out=False)
+    )
+
+    response = jsonify([caption.to_dict() for caption in pagination.items])
+    response.headers["X-Total-Count"] = str(pagination.total)
+    response.headers["X-Total-Pages"] = str(pagination.pages)
+    response.headers["X-Page"] = str(page)
+    response.headers["X-Per-Page"] = str(per_page)
+    return response, 200
 
 
 @captions_bp.get("/<int:caption_id>")
