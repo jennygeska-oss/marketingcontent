@@ -1,0 +1,9 @@
+echo "=== BRANCH AND STATUS ==="
+git branch --show-current
+git status
+echo "=== RECENT COMMITS ==="
+git log --oneline -15
+echo "=== SECRETS CHECK: .env is ignored, not tracked ==="
+git check-ignore .env && echo ".env is ignored"
+git ls-files | grep -c "^.env$"
+
