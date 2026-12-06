@@ -1,1 +1,70 @@
 Single-database configuration for Flask.
+## Running with Docker Compose
+
+The stack runs two services: `web` (the Flask API on Gunicorn, port 8000) and `db` (PostgreSQL 16). Database data is stored in the named volume `pgdata`, so it survives restarts.
+
+### 1. Create your environment file
+
+```
+cp .env.example .env
+```
+
+Open `.env` and replace every placeholder with your own values: `SECRET_KEY`, `JWT_SECRET_KEY`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`. Never commit `.env`. Compose builds `DATABASE_URL` from the `POSTGRES_*` values and points it to host `db`.
+
+### 2. Start the stack
+
+```
+docker compose up -d --build
+docker compose ps
+```
+
+Wait until `db` shows **healthy** and `web` shows **Up**. `web` won't start until the database passes its `pg_isready` health check.
+
+### 3. Run migrations inside `web`
+
+```
+docker compose exec web flask --app "app:create_app" db upgrade
+```
+
+This creates the `users` and `captions` tables in Postgres.
+
+### 4. Verify the API
+
+```
+# Health check
+curl -i http://localhost:8000/health
+
+# Register and log in
+curl -i -X POST http://localhost:8000/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email": "test@example.com", "password": "testpass123"}'
+
+curl -i -X POST http://localhost:8000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "test@example.com", "password": "testpass123"}'
+
+# Copy the access_token from the login response, then:
+TOKEN="paste-token-here"
+
+curl -i -X POST http://localhost:8000/captions \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"hook": "Stop scrolling!", "platform": "instagram"}'
+
+curl -i http://localhost:8000/captions -H "Authorization: Bearer $TOKEN"
+```
+
+### 5. Stop and restart to verify persistence
+
+```
+docker compose down
+docker compose up -d
+docker compose exec web flask --app "app:create_app" db current
+curl -i http://localhost:8000/captions -H "Authorization: Bearer $TOKEN"
+```
+
+`db current` should show `4edf60af941a (head)`, and the caption you created should still be listed. Avoid `docker compose down -v`, because it deletes the `pgdata` volume and all of its data.
+
+git add README.md
+git commit -m "Document Docker Compose setup and verification"
+git push
