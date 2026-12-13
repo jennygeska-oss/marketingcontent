@@ -21,4 +21,7 @@ def create_app(config_name="development"):
     from app.auth import auth_bp
     app.register_blueprint(auth_bp)
 
+    from app.captions import captions_bp
+    app.register_blueprint(captions_bp)
+
     return app
