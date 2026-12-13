@@ -90,11 +90,19 @@ def update_caption(caption_id):
             setattr(caption, field, data[field])
     if not caption.hook or not caption.caption_text:
         db.session.rollback()
-        return jsonify({"error":
-python3 - <<'EOF'
-p = "app/__init__.py"
-s = open(p).read()
-if "captions_bp" not in s:
-    s = s.replace("    app.register_blueprint(auth_bp)\n",
-        "    app.register_blueprint(auth_bp)\n\n    from app.captions import captions_bp\n    app.register_blueprint(captions_bp)\n")
-    open(p, "w").write(s); print("caption routes registered")
+        return jsonify({"error": "hook and caption_text cannot be empty"}), 400
+
+    db.session.commit()
+    return jsonify(caption_to_dict(caption)), 200
+
+
+@captions_bp.delete("/<int:caption_id>")
+@token_required
+def delete_caption(caption_id):
+    caption = get_own_caption(caption_id)
+    if caption is None:
+        return jsonify(NOT_FOUND[0]), NOT_FOUND[1]
+
+    db.session.delete(caption)
+    db.session.commit()
+    return "", 204
