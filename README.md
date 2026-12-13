@@ -64,3 +64,22 @@ flask db upgrade
 ```
 
 Each generated migration file should be reviewed before running `upgrade`, then committed to Git so everyone's database stays in sync.
+## API Endpoints
+
+All `/captions` routes require `Authorization: Bearer <token>` (get a token from `/auth/login`). Missing or invalid token → `401 {"error": "Missing or invalid token"}`.
+
+| Method | Route | Success |
+|---|---|---|
+| POST | `/auth/register` | `201 {"id", "email"}` |
+| POST | `/auth/login` | `200 {"access_token", "token_type"}`; bad email or password → `401 {"error": "Invalid email or password"}` |
+| POST | `/captions` | `201` caption (needs `hook`, `caption_text`; optional `platform`) |
+| GET | `/captions` | `200` list of *your* captions |
+| GET | `/captions/<id>` | `200` caption |
+| PATCH | `/captions/<id>` | `200` updated caption |
+| DELETE | `/captions/<id>` | `204` no content |
+
+### Ownership rule ("not yours" response)
+
+Users can only read, edit or delete their own captions. If a caption belongs to another user, the API returns **`404 {"error": "Caption not found"}`**, the same response as a caption that doesn't exist. This hides which caption IDs exist. The owner is always taken from the token, never from the request body.
+
+To test locally (app running on port 5001): `sh check_auth.sh` and `sh check_captions.sh`. Both scripts redact tokens and never print passwords.
