@@ -2,7 +2,53 @@
 
 A Flask API that helps entrepreneurs and small businesses create, review, and improve captions and hooks for their social media.
 
-## Setup
+## Quick Start with Docker Compose (recommended)
+
+Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) (includes Docker Compose).
+
+1. Clone the repository and enter it:
+
+```
+git clone https://github.com/jennygeska-oss/marketingcontent.git
+cd marketingcontent
+```
+
+2. Create your environment file from the example:
+
+```
+cp .env.example .env
+```
+
+Then open `.env` and replace both `change-me` values with long random strings (see "Environment Variables" below for a one-line generator). Leave `DATABASE_URL` blank; Docker Compose sets it for you.
+
+3. Build and start the API and its PostgreSQL database:
+
+```
+docker compose up --build
+```
+
+On startup the container runs `flask db upgrade` to create the tables, then serves the API with Gunicorn on port 8000.
+
+4. In a second terminal, check that it's running:
+
+```
+curl http://localhost:8000/health
+```
+
+Expected: `{"database":"ok","status":"ok"}` with status 200.
+
+5. Optional: run the redacted test scripts against the container:
+
+```
+BASE=http://localhost:8000 sh check_auth.sh
+BASE=http://localhost:8000 sh check_captions.sh
+```
+
+To stop: press `Ctrl+C`, then `docker compose down`. Add `-v` (`docker compose down -v`) to also delete the database data.
+
+The database password in `docker-compose.yml` is a local-development placeholder. Set `POSTGRES_PASSWORD` in `.env` to override it; never use the placeholder in a real deployment.
+
+## Local Setup without Docker
 
 1. Create and activate a virtual environment:
 
@@ -23,7 +69,13 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-4. Check that the app starts:
+4. Create the database tables:
+
+```
+FLASK_APP="app:create_app('development')" flask db upgrade
+```
+
+5. Check that the app starts:
 
 ```
 FLASK_APP="app:create_app('development')" flask routes

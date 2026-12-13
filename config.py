@@ -8,6 +8,16 @@ load_dotenv(os.path.join(BASE_DIR, ".env"))
 DEV_DB_PATH = os.path.join(BASE_DIR, "instance", "dev.db")
 
 
+def database_url():
+    """Read DATABASE_URL and point Postgres URLs at the psycopg 3 driver."""
+    url = os.environ.get("DATABASE_URL") or ""
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
+
+
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-placeholder")
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
@@ -17,7 +27,7 @@ class Config:
 
 class DevelopmentConfig(Config):
     DEBUG = True
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or f"sqlite:///{DEV_DB_PATH}"
+    SQLALCHEMY_DATABASE_URI = database_url() or f"sqlite:///{DEV_DB_PATH}"
 
 
 class TestingConfig(Config):
@@ -27,7 +37,7 @@ class TestingConfig(Config):
 
 class ProductionConfig(Config):
     DEBUG = False
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
+    SQLALCHEMY_DATABASE_URI = database_url()
 
 
 config = {
