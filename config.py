@@ -10,7 +10,8 @@ DEV_DB_PATH = os.path.join(BASE_DIR, "instance", "dev.db")
 
 def database_url():
     """Read DATABASE_URL and point Postgres URLs at the psycopg 3 driver."""
-    url = os.environ.get("DATABASE_URL") or ""
+    # Tolerate stray spaces or quote marks pasted into a hosting dashboard
+    url = (os.environ.get("DATABASE_URL") or "").strip().strip('"').strip("'").strip()
     if url.startswith("postgres://"):
         url = "postgresql://" + url[len("postgres://"):]
     if url.startswith("postgresql://"):
